@@ -1,0 +1,32 @@
+{% extends "customers/base.html" %}
+{% block title %}Customer {{ customer.customer_no }} · CRM Light{% endblock %}
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="mb-0">{{ customer.first_name }} {{ customer.last_name }}</h1>
+  <div>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'customer_update' customer.pk %}">Edit</a>
+    <a class="btn btn-outline-danger btn-sm" href="{% url 'customer_delete' customer.pk %}">Delete</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-4">Customer no</dt><dd class="col-sm-8">{{ customer.customer_no }}</dd>
+      <dt class="col-sm-4">Status</dt><dd class="col-sm-8">{{ customer.status }}</dd>
+      <dt class="col-sm-4">Segment</dt><dd class="col-sm-8">{{ customer.segment }}</dd>
+      <dt class="col-sm-4">Category</dt><dd class="col-sm-8">{{ customer.category }}</dd>
+      <dt class="col-sm-4">Shop zone</dt><dd class="col-sm-8">{{ customer.shop_zone }}</dd>
+      <dt class="col-sm-4">Preferred language</dt><dd class="col-sm-8">{{ customer.preferred_language }}</dd>
+      <dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8">{{ customer.date_of_birth }}</dd>
+      <dt class="col-sm-4">Created</dt><dd class="col-sm-8">{{ customer.created_time|date:"Y-m-d H:i" }}</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="mt-3">
+  <a class="btn btn-link" href="{% url 'customer_list' %}">← Back to list</a>
+</div>
+
+{% endblock %}

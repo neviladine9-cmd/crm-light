@@ -1,0 +1,14 @@
+{% extends "customers/base.html" %}
+{% block title %}Delete {{ customer.customer_no }} · CRM Light{% endblock %}
+{% block content %}
+
+<h1 class="mb-3">Delete {{ customer.customer_no }}?</h1>
+<p class="text-muted">{{ customer.first_name }} {{ customer.last_name }}</p>
+
+<form method="post">
+  {% csrf_token %}
+  <button class="btn btn-danger" type="submit">Yes, delete</button>
+  <a class="btn btn-outline-secondary" href="{% url 'customer_detail' customer.pk %}">No, go back</a>
+</form>
+
+{% endblock %}

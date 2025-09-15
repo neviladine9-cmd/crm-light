@@ -1,0 +1,89 @@
+{% extends "customers/base.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container my-4">
+  <div class="card shadow-sm">
+    <div class="card-header">
+      <h5 class="m-0">Product & Inventory Details</h5>
+    </div>
+
+    <div class="card-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <!-- Header fields (Customer Number left/right) -->
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="form-label">Customer Number</label>
+            {{ form.customer_number }}
+          </div>
+          <div class="col-md-6">
+            <label class="form-label">Customer Number</label>
+            <input class="form-control" value="{{ customer.customer_no|default:customer.pk }}" disabled>
+          </div>
+        </div>
+
+        <h6 class="mb-2">Select Product *</h6>
+
+        <div class="table-responsive">
+          <table class="table table-sm align-middle">
+            <thead class="table-light">
+              <tr>
+                <th style="width:60px;">Action</th>
+                <th>Name</th>
+                <th>Product Code</th>
+                <th>Version</th>
+                <th>Description</th>
+                <th class="text-end">Price (ALL)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for opt in form.product.field.queryset %}
+              <tr>
+                <td>
+                  <input type="radio" name="{{ form.product.html_name }}" value="{{ opt.pk }}"
+                         {% if form.product.value|stringformat:"s" == opt.pk|stringformat:"s" %}checked{% endif %}>
+                </td>
+                <td>{{ opt.name }}</td>
+                <td>{{ opt.code }}</td>
+                <td>{{ opt.version }}</td>
+                <td>{{ opt.description }}</td>
+                <td class="text-end">{{ opt.price_all }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+          {% if form.product.errors %}
+            <div class="text-danger small">{{ form.product.errors }}</div>
+          {% endif %}
+        </div>
+
+        <div class="row g-3 mt-3">
+          <div class="col-md-2 d-flex align-items-center">
+            <div class="form-check form-switch">
+              {{ form.is_esim }} <label class="form-check-label ms-2">ESIM</label>
+            </div>
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Select MSISDN</label>
+            {{ form.msisdn }}
+            {% if form.msisdn.errors %}<div class="text-danger small">{{ form.msisdn.errors }}</div>{% endif %}
+          </div>
+          <div class="col-md-5">
+            <label class="form-label">Enter SIM</label>
+            {{ form.sim_number }}
+            {% if form.sim_number.errors %}<div class="text-danger small">{{ form.sim_number.errors }}</div>{% endif %}
+          </div>
+        </div>
+
+        <div class="mt-4 d-flex justify-content-end">
+          <a href="{% url 'customer_detail' customer.pk %}" class="btn btn-outline-secondary me-2">Back</a>
+          <button type="submit" class="btn btn-primary">Next</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
