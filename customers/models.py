@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q
 from django.conf import settings
 
 class Customer(models.Model):
@@ -130,16 +131,29 @@ class Product(models.Model):
 
 
 class CustomerProduct(models.Model):
-    customer = models.ForeignKey("Customer", on_delete=models.CASCADE, related_name="customer_products")
-    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    customer = models.ForeignKey("customers.Customer", on_delete=models.CASCADE, related_name="customer_products")
+    product = models.ForeignKey("products.Product", on_delete=models.PROTECT)
     is_esim = models.BooleanField(default=False)
-    msisdn = models.CharField(max_length=20, blank=True)      # p.sh. +3556...
-    sim_number = models.CharField(max_length=30, blank=True)  # p.sh. ICCID
+    msisdn = models.CharField(max_length=20, blank=True, null=True, db_index=True)      # p.sh. +3556...
+    sim_number = models.CharField(max_length=30, blank=True, null=True, db_index=True)  # p.sh. ICCID
     start_date = models.DateField(auto_now_add=True)
     end_date = models.DateField(null=True, blank=True)
 
     class Meta:
-        ordering = ["-id"]
+     ordering = ["-id"]   # ose sipas dëshirës
+     constraints = [
+        models.UniqueConstraint(
+            fields=["msisdn"],
+            name="uniq_msisdn_when_present",
+            condition=~Q(msisdn__isnull=True) & ~Q(msisdn="")
+        ),
+        models.UniqueConstraint(
+            fields=["sim_number"],
+            name="uniq_sim_when_present",
+            condition=~Q(sim_number__isnull=True) & ~Q(sim_number="")
+        ),
+    ]
+
 
     def __str__(self):
         return f"{self.customer} -> {self.product}"

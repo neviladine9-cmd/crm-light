@@ -1,0 +1,21 @@
+{% extends "customers/base.html" %}
+{% block title %}Orders · CRM Light{% endblock %}
+{% block content %}
+<h2>Të gjitha Orderat</h2>
+<ul>
+  {% for o in orders %}
+    <li>
+      <a href="{% url 'order_detail' o.id %}">
+        {% if o.order_code %}
+          {{ o.order_code }}
+        {% else %}
+          ORD-{{ o.id }}
+        {% endif %}
+      </a>
+       — {{ o.customer.customer_no }} {{ o.customer.first_name }} {{ o.customer.last_name }}
+    </li>
+  {% empty %}
+    <li>Nuk ka ordera.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

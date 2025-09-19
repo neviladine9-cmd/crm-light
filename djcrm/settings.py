@@ -39,7 +39,10 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'customers',
     'accounts',
-    
+    'products',
+    'orders',
+   
+        
 ]
 
 AUTH_USER_MODEL = "accounts.User"

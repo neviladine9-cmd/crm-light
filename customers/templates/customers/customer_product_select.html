@@ -20,7 +20,9 @@
           </div>
           <div class="col-md-6">
             <label class="form-label">Customer Number</label>
-            <input class="form-control" value="{{ customer.customer_no|default:customer.pk }}" disabled>
+            <input class="form-control"
+                   value="{{ customer.customer_no|default:customer.pk }}"
+                   disabled>
           </div>
         </div>
 
@@ -32,24 +34,28 @@
               <tr>
                 <th style="width:60px;">Action</th>
                 <th>Name</th>
-                <th>Product Code</th>
-                <th>Version</th>
-                <th>Description</th>
+                <th>Service Type</th>
                 <th class="text-end">Price (ALL)</th>
               </tr>
             </thead>
             <tbody>
               {% for opt in form.product.field.queryset %}
               <tr>
-                <td>
-                  <input type="radio" name="{{ form.product.html_name }}" value="{{ opt.pk }}"
+                <td class="text-center">
+                  <input type="radio"
+                         name="{{ form.product.html_name }}"
+                         value="{{ opt.pk }}"
                          {% if form.product.value|stringformat:"s" == opt.pk|stringformat:"s" %}checked{% endif %}>
                 </td>
                 <td>{{ opt.name }}</td>
-                <td>{{ opt.code }}</td>
-                <td>{{ opt.version }}</td>
-                <td>{{ opt.description }}</td>
-                <td class="text-end">{{ opt.price_all }}</td>
+                <td>{{ opt.get_service_type_display }}</td>
+                <td class="text-end">{{ opt.price|floatformat:2 }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center text-muted">
+                  Nuk ka produkte.
+                </td>
               </tr>
               {% endfor %}
             </tbody>
@@ -62,23 +68,29 @@
         <div class="row g-3 mt-3">
           <div class="col-md-2 d-flex align-items-center">
             <div class="form-check form-switch">
-              {{ form.is_esim }} <label class="form-check-label ms-2">ESIM</label>
+              {{ form.is_esim }}
+              <label class="form-check-label ms-2">ESIM</label>
             </div>
           </div>
           <div class="col-md-5">
             <label class="form-label">Select MSISDN</label>
             {{ form.msisdn }}
-            {% if form.msisdn.errors %}<div class="text-danger small">{{ form.msisdn.errors }}</div>{% endif %}
+            {% if form.msisdn.errors %}
+              <div class="text-danger small">{{ form.msisdn.errors }}</div>
+            {% endif %}
           </div>
           <div class="col-md-5">
             <label class="form-label">Enter SIM</label>
             {{ form.sim_number }}
-            {% if form.sim_number.errors %}<div class="text-danger small">{{ form.sim_number.errors }}</div>{% endif %}
+            {% if form.sim_number.errors %}
+              <div class="text-danger small">{{ form.sim_number.errors }}</div>
+            {% endif %}
           </div>
         </div>
 
         <div class="mt-4 d-flex justify-content-end">
-          <a href="{% url 'customer_detail' customer.pk %}" class="btn btn-outline-secondary me-2">Back</a>
+          <a href="{% url 'customer_detail' customer.pk %}"
+             class="btn btn-outline-secondary me-2">Back</a>
           <button type="submit" class="btn btn-primary">Next</button>
         </div>
       </form>
@@ -86,4 +98,3 @@
   </div>
 </div>
 {% endblock %}
-

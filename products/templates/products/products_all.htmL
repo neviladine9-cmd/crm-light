@@ -1,0 +1,12 @@
+{% extends "customers/base.html" %}
+{% block title %}Të gjithë produktet · CRM Light{% endblock %}
+{% block content %}
+<h2>Të gjithë produktet</h2>
+<ul>
+  {% for p in products %}
+    <li>{{ p.name }} — {{ p.price }}</li>
+  {% empty %}
+    <li>Nuk ka produkte.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

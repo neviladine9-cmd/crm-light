@@ -22,7 +22,9 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("crmlight/", include("customers.urls")),  # <-- kjo ben qe URL te jete /crmlight/...
     path("", RedirectView.as_view(url="/crmlight/", permanent=False)),
-  
+    path("orders/", include("orders.urls")),  
+    path("products/", include("products.urls")),
+
 ]
 
 

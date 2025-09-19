@@ -1,0 +1,10 @@
+<!-- orders/templates/orders/order_detail.html -->
+<h2>Order {{ order.order_number }}</h2>
+
+<p><b>Customer:</b> {{ order.customer }}</p>
+<p><b>Status:</b> {{ order.status }}</p>
+<p><b>Service type:</b> {{ order.service_type }}</p>
+<p><b>Created:</b> {{ order.created_time }} by {{ order.created_by }}</p>
+
+<p><a href="{% url 'customer_detail' pk=order.customer_id %}">← Back to customer</a></p>
+

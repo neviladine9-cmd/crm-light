@@ -1,0 +1,12 @@
+<h2>Zgjidh produkt për {{ customer }}</h2>
+
+<ul>
+  {% for p in products %}
+    <li>
+      {{ p.name }} — {{ p.price }}
+      <a href="{% url 'select_product_for_customer' customer.id p.id %}">Zgjidh</a>
+    </li>
+  {% empty %}
+    <li>Nuk ka produkte.</li>
+  {% endfor %}
+</ul>

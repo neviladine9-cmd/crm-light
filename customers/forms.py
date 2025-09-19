@@ -1,5 +1,11 @@
 from django import forms
-from .models import Customer, Product, CustomerProduct
+from .models import Customer, CustomerProduct
+from products.models import Product 
+from django.core.validators import RegexValidator
+import re
+from customers.models import CustomerProduct
+
+
 
 
 # ---------------------- 1) Customer (Add / Edit) ----------------------
@@ -20,6 +26,15 @@ class CustomerForm(forms.ModelForm):
         for name in ("created_by", "created_time", "updated_time"):
             self.fields.pop(name, None)
 
+        # MSISDN: e bëjmë të detyrueshëm + pattern në HTML
+        if "msisdn" in self.fields:
+            self.fields["msisdn"].required = True
+            self.fields["msisdn"].widget.attrs.update({
+                "placeholder": "+355XXXXXXXXX",
+                "pattern": r"\+355\d{9}",  # kontroll HTML5
+                "title": "Formati duhet të jetë +355 ndjekur nga 9 shifra (p.sh. +355696237311)",
+            })
+
         # Bootstrap styling
         for name, field in self.fields.items():
             if isinstance(field.widget, forms.CheckboxInput):
@@ -29,12 +44,20 @@ class CustomerForm(forms.ModelForm):
             else:
                 field.widget.attrs.update({"class": "form-control"})
 
+    # Validim server-side i MSISDN
+    def clean_msisdn(self):
+        value = (self.cleaned_data.get("msisdn") or "").strip().replace(" ", "")
+        if not re.fullmatch(r"\+355\d{9}", value):
+            raise forms.ValidationError(
+                "MSISDN duhet të jetë në formatin +355 ndjekur nga 9 shifra (p.sh. +355696237311)."
+            )
+        return value
+
 
 # ---------------------- 2) Product & Inventory (Step 2) ----------------------
 class ProductSelectForm(forms.Form):
     """
-    Form i hapit 2: zgjedh produktin dhe vendos MSISDN/SIM/ESIM.
-    E shfaqim si tabelë me radio (si në CRM Lite).
+    Hapi 2: zgjedh produktin dhe vendos MSISDN/SIM/ESIM.
     """
     customer_number = forms.CharField(
         disabled=True, required=False, label="Customer Number",
@@ -54,43 +77,92 @@ class ProductSelectForm(forms.Form):
     )
 
     msisdn = forms.CharField(
-        required=False, label="Select MSISDN",
-        widget=forms.TextInput(attrs={"placeholder": "Enter MSISDN", "class": "form-control"})
+        required=True,
+        label="Select MSISDN",
+        widget=forms.TextInput(attrs={
+            "placeholder": "+355XXXXXXXXX",
+            "class": "form-control",
+            "pattern": r"\+355\d{9}",
+            "title": "Formati: +355 ndjekur nga 9 shifra (p.sh. +355696237311)",
+        })
     )
 
     sim_number = forms.CharField(
-        required=False, label="Enter SIM",
-        widget=forms.TextInput(attrs={"placeholder": "Enter SIM (ICCID)", "class": "form-control"})
+        required=False,  # do të kërkohet në clean() nëse nuk është eSIM
+        label="Enter SIM (ICCID)",
+        widget=forms.TextInput(attrs={
+            "placeholder": "p.sh. 89355012301130294358",
+            "class": "form-control",
+            "pattern": r"89\d{18}",  # 89 + 18 shifra = 20 gjithsej
+            "title": "ICCID duhet të fillojë me 89 dhe të ketë 20 shifra (p.sh. 89355012301130294358)",
+        })
     )
 
     def clean(self):
         cleaned = super().clean()
 
-        # Nëse nuk është eSIM → kërko SIM (ICCID)
-        if not cleaned.get("is_esim"):
-            if not cleaned.get("sim_number"):
-                self.add_error("sim_number", "Enter SIM (ICCID) nëse nuk është eSIM.")
+        # Normalizim i lehtë (hiq hapësirat)
+        msisdn = (cleaned.get("msisdn") or "").strip().replace(" ", "")
+        sim    = (cleaned.get("sim_number") or "").strip().replace(" ", "")
+        is_esim = bool(cleaned.get("is_esim"))
 
-        # Kontroll MSISDN opsional
-        msisdn = (cleaned.get("msisdn") or "").strip()
-        if msisdn and not msisdn.replace("+", "").isdigit():
-            self.add_error("msisdn", "MSISDN duhet të përmbajë vetëm shifra (+ opsional).")
+        # --- MSISDN: +355 + 9 shifra (detyrueshëm) ---
+        if not re.fullmatch(r"\+355\d{9}", msisdn):
+            self.add_error(
+                "msisdn",
+                "MSISDN duhet të jetë në formatin +355 ndjekur nga 9 shifra (p.sh. +355696237311)."
+            )
+        else:
+            cleaned["msisdn"] = msisdn
+
+        # --- SIM (ICCID): 89 + 18 shifra (20 gjithsej) ---
+        if not is_esim:
+            # i detyrueshëm kur nuk është eSIM
+            if not re.fullmatch(r"89\d{18}", sim):
+                self.add_error(
+                    "sim_number",
+                    "Enter SIM (ICCID) nëse nuk është eSIM. Duhet të fillojë me 89 dhe të ketë 20 shifra (p.sh. 89355012301130294358)."
+                )
+            else:
+                cleaned["sim_number"] = sim
+        else:
+            # eSIM: jo i detyrueshëm, por nëse e vendoset, validohet
+            if sim and not re.fullmatch(r"89\d{18}", sim):
+                self.add_error(
+                    "sim_number",
+                    "Nëse e vendos, ICCID duhet të fillojë me 89 dhe të ketë 20 shifra (p.sh. 89355012301130294358)."
+                )
+            else:
+                cleaned["sim_number"] = sim
+
+        # --- Kontroll unikiteti në DB (miqësor para constraint-it të DB) ---
+        if msisdn and CustomerProduct.objects.filter(msisdn=msisdn).exists():
+            self.add_error("msisdn", "Ky MSISDN është përdorur tashmë.")
+        if sim and CustomerProduct.objects.filter(sim_number=sim).exists():
+            self.add_error("sim_number", "Ky SIM (ICCID) është përdorur tashmë.")
 
         return cleaned
 
 
+# ---------------------- 3) (Opsionale) CRUD me ModelForm ----------------------
 class CustomerProductCreateForm(forms.ModelForm):
-    """
-    Nëse do të përdorësh ModelForm direkt për krijimin e lidhjes Customer-Product.
-    (Aktualisht ne po përdorim ProductSelectForm; kjo është e dobishme për CRUD nga admin ose ekrane të tjera.)
-    """
+    """ModelForm nëse do CRUD direkt për CustomerProduct."""
     class Meta:
         model = CustomerProduct
         fields = ["product", "is_esim", "msisdn", "sim_number"]
-
         widgets = {
             "product": forms.Select(attrs={"class": "form-select"}),
             "is_esim": forms.CheckboxInput(attrs={"class": "form-check-input"}),
-            "msisdn": forms.TextInput(attrs={"class": "form-control", "placeholder": "Enter MSISDN"}),
-            "sim_number": forms.TextInput(attrs={"class": "form-control", "placeholder": "Enter SIM (ICCID)"}),
+            "msisdn": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "+355XXXXXXXXX",
+                "pattern": r"\+355\d{9}",
+                "title": "Formati: +355 ndjekur nga 9 shifra (p.sh. +355696237311)",
+            }),
+            "sim_number": forms.TextInput(attrs={
+                "class": "form-control",
+                "placeholder": "p.sh. 89355012301130294358",
+                "pattern": r"89\d{18}",
+                "title": "ICCID duhet të fillojë me 89 dhe të ketë 20 shifra (p.sh. 89355012301130294358)",
+            }),
         }

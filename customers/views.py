@@ -5,11 +5,11 @@ from .forms import CustomerForm
 from django.core.paginator import Paginator
 from django.db.models import Q
 from django.contrib import messages
-from django.shortcuts import render, redirect, get_object_or_404
+from django.db import IntegrityError
 from .forms import ProductSelectForm
-from .models import Customer, CustomerProduct
+from .models import CustomerProduct
 from django.contrib.auth.decorators import login_required
-from django.urls import reverse  # nëse e përdor diku
+from django.urls import reverse  
 
 
 
@@ -21,8 +21,10 @@ def ping(request):
 def customer_list(request):
     qs = Customer.objects.all().order_by("-created_time")
     q = request.GET.get("q", "").strip()
+    status  = request.GET.get("status", "").strip()
+    segment = request.GET.get("segment", "").strip()
     if q:
-        from django.db.models import Q
+        
         qs = qs.filter(
             Q(customer_no__icontains=q) |
             Q(first_name__icontains=q) |
@@ -30,21 +32,28 @@ def customer_list(request):
             Q(email__icontains=q)
         )
     # Filtra opsionalë (nëse i ke si choices/CharField)
-    status = request.GET.get("status", "")
+    
     if status:
-        qs = qs.filter(status=status)
-    segment = request.GET.get("segment", "")
+        qs = qs.filter(customer_status=status)
+ 
     if segment:
         qs = qs.filter(segment=segment)
     # Pagination (10 per faqe)
-    paginator = Paginator(qs, 10)
+    paginator = Paginator(qs, 20)
     page_number = request.GET.get("page")
     page_obj = paginator.get_page(page_number)
+
+    status_choices  = [("", "All statuses")]  + list(getattr(Customer, "STATUS_CHOICES", []))
+    segment_choices = [("", "All segments")] + list(getattr(Customer, "SEGMENT_CHOICES", []))
+
+
     ctx = {
         "page_obj": page_obj,
         "q": q,
         "status_selected": status,
         "segment_selected": segment,
+        "status_choices": status_choices,
+        "segment_choices": segment_choices,
     }
     return render(request, "customers/customer_list.html", ctx)
 
@@ -105,7 +114,8 @@ def customer_product_select(request, pk):
             )
             messages.success(request, "Product u lidh me klientin.")
             # këtu mund të vazhdosh me “Next” → p.sh. tek “Order Details” ose te detaji i klientit
-            return redirect("customer_detail", pk=customer.pk)
+            product = form.cleaned_data["product"]
+            return redirect("order_create", customer_id=customer.pk, product_id=cp.product.pk)
     else:
         form = ProductSelectForm()
         form.fields["customer_number"].initial = getattr(customer, "customer_no", str(customer.pk))
@@ -115,5 +125,4 @@ def customer_product_select(request, pk):
         "form": form,
     }
     return render(request, "customers/customer_product_select.html", context)
-
 
